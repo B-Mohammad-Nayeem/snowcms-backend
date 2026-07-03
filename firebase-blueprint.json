@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "instance": {
+      "title": "ServiceNow Instance",
+      "description": "Represents a user's connected SNOW instance. Does NOT store passwords.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "username": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["url", "username", "userId", "createdAt"]
+    },
+    "scan": {
+      "title": "Scan History",
+      "description": "History of analysis scans run by the user.",
+      "type": "object",
+      "properties": {
+        "instanceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "stats": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["instanceId", "userId", "stats", "createdAt"]
+    },
+    "user": {
+      "title": "User Profile",
+      "description": "Represents the user settings and active subscription tier.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "tier": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["displayName", "email", "tier", "createdAt"]
+    },
+    "invoice": {
+      "title": "Invoice Receipt",
+      "description": "Audit record of credit card transactions created by Stripe checkout.",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "string" },
+        "tier": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["invoiceId", "userId", "amount", "tier", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/instances/{instanceId}": {
+      "schema": { "$ref": "#/entities/instance" },
+      "description": "Instances connected by users"
+    },
+    "/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/scan" },
+      "description": "Scan history"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/user" },
+      "description": "SaaS user registration accounts"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/invoice" },
+      "description": "Mock stripe receipts transaction database"
+    }
+  }
+}

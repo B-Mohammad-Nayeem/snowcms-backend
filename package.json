@@ -1,0 +1,58 @@
+{
+  "name": "servicenow-backend",
+  "version": "1.0.0",
+  "description": "Express proxy backend for ServiceNow REST API integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "dotenv -- concurrently \"npm run dev:css\" \"npm run dev:js\" \"npm run dev:server\"",
+    "dev:css": "tailwindcss -i ./src/style.css -o ./style.css --watch",
+    "dev:js": "node dev-js.js",
+    "dev:server": "nodemon server.js",
+    "build": "node build.js",
+    "lint": "eslint .",
+    "test": "node test-parser.js",
+    "test:e2e": "jest --config jest.config.js --runInBand"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.102.0",
+    "@google/genai": "^1.50.1",
+    "acorn": "^8.16.0",
+    "acorn-walk": "^8.3.5",
+    "clsx": "^2.1.1",
+    "cors": "^2.8.5",
+    "crypto": "^1.0.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.3.1",
+    "firebase": "^12.14.0",
+    "firebase-admin": "^13.10.0",
+    "helmet": "^7.1.0",
+    "lucide-react": "^1.14.0",
+    "nodemailer": "^8.0.10",
+    "openai": "^6.42.0",
+    "razorpay": "^2.9.6",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-hot-toast": "^2.6.0",
+    "react-router-dom": "^7.15.0",
+    "tailwind-merge": "^3.6.0",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@tailwindcss/cli": "^4.3.0",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "dotenv-cli": "^11.0.0",
+    "esbuild": "^0.28.0",
+    "eslint": "^10.2.1",
+    "jest": "^30.4.2",
+    "nodemon": "^3.1.4",
+    "puppeteer": "^24.43.1",
+    "tailwindcss": "^4.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-05-30 06:00:00">
+  <sys_remote_update_set action="INSERT_OR_UPDATE">
+    <application display_value="Global">global</application>
+    <description>Sample ServiceNow Update Set containing code violations for testing the AI Conflict Manager.</description>
+    <name>Demo AI Conflict Manager Violations</name>
+    <state>loaded</state>
+    <sys_class_name>sys_remote_update_set</sys_class_name>
+    <sys_id>90823485761234958102347581923482</sys_id>
+    <update_set>90823485761234958102347581923482</update_set>
+  </sys_remote_update_set>
+  <sys_update_xml action="INSERT_OR_UPDATE">
+    <name>sys_script_client_6b234823419234829348123049182394</name>
+    <payload><![CDATA[
+      <record_update table="sys_script_client">
+        <sys_script_client action="INSERT_OR_UPDATE">
+          <sys_id>6b234823419234829348123049182394</sys_id>
+          <name>Incident Performance Violations</name>
+          <table>incident</table>
+          <type>onLoad</type>
+          <active>true</active>
+          <script><![CDATA[
+            function onLoad() {
+               // Violation 1: Synchronous GlideRecord call on client-side (UI blocks)
+               var gr = new GlideRecord('incident');
+               gr.addQuery('active', true);
+               gr.query();
+               
+               // Safe pattern: Asynchronous GlideRecord (should NOT be flagged)
+               var grAsync = new GlideRecord('sys_user');
+               grAsync.addQuery('sys_id', '123');
+               grAsync.query(function(user) {
+                  console.log("Found user: " + user.name);
+               });
+               
+               // Violation 2: Synchronous getReference without callback (UI blocks)
+               var caller = g_form.getReference('caller_id');
+               
+               // Safe pattern: Asynchronous getReference (should NOT be flagged)
+               g_form.getReference('assigned_to', function(user) {
+                  g_form.setValue('short_description', 'Assigned to ' + user.name);
+               });
+               
+               // Violation 3: Direct DOM manipulation (breaks in Service Portal / Workspace)
+               document.getElementById('header_title').innerHTML = "Welcome";
+               $('#my_button').hide();
+               
+               // Safe pattern: AngularJS variables (should NOT be flagged as DOM access)
+               var scope = $scope.val;
+            }
+          ]]]]><![CDATA[></script>
+        </sys_script_client>
+      </record_update>
+    ]]></payload>
+    <remote_update_set display_value="Demo AI Conflict Manager Violations">90823485761234958102347581923482</remote_update_set>
+  </sys_update_xml>
+  
+  <sys_update_xml action="INSERT_OR_UPDATE">
+    <name>sys_script_8b234823419234829348123049182394</name>
+    <payload><![CDATA[
+      <record_update sys_domain="global" table="sys_script">
+        <sys_script action="INSERT_OR_UPDATE">
+          <sys_id>8b234823419234829348123049182394</sys_id>
+          <name>Incident Infinite Loop Risk</name>
+          <collection>incident</collection>
+          <when>before</when>
+          <active>true</active>
+          <order>100</order>
+          <action_insert>true</action_insert>
+          <action_update>true</action_update>
+          <script><![CDATA[
+            (function executeRule(current, previous /*null when async*/) {
+               // Violation 4: Recursive current.update() inside a before-update BR
+               if (current.short_description == 'loop') {
+                  current.description = 'Loop detected';
+                  current.update();
+               }
+               
+               // Violation 5: Hardcoded sys_id values
+               var supportGroup = 'd6244b201b1234000b468515ec4bcb3e';
+               if (current.assignment_group == supportGroup) {
+                  gs.addInfoMessage("Assigned to VIP Support Group");
+               }
+            })(current, previous);
+          ]]]]><![CDATA[></script>
+        </sys_script>
+      </record_update>
+    ]]></payload>
+    <remote_update_set display_value="Demo AI Conflict Manager Violations">90823485761234958102347581923482</remote_update_set>
+  </sys_update_xml>
+
+  <sys_update_xml action="INSERT_OR_UPDATE">
+    <name>sys_script_include_7b234823419234829348123049182394</name>
+    <payload><![CDATA[
+      <record_update table="sys_script_include">
+        <sys_script_include action="INSERT_OR_UPDATE">
+          <sys_id>7b234823419234829348123049182394</sys_id>
+          <name>IncidentBatchQueryHelper</name>
+          <api_name>global.IncidentBatchQueryHelper</api_name>
+          <access>package_private</access>
+          <script><![CDATA[
+            var IncidentBatchQueryHelper = Class.create();
+            IncidentBatchQueryHelper.prototype = {
+               initialize: function() {},
+               
+               processIncidents: function(incidentIdsArray) {
+                  // Violation 6: N+1 GlideRecord loop queries
+                  for (var i = 0; i < incidentIdsArray.length; i++) {
+                     var gr = new GlideRecord('incident');
+                     if (gr.get(incidentIdsArray[i])) {
+                        gr.work_notes = "Processed by batch helper";
+                        gr.update();
+                     }
+                  }
+               },
+               
+               type: 'IncidentBatchQueryHelper'
+            };
+          ]]]]><![CDATA[></script>
+        </sys_script_include>
+      </record_update>
+    ]]></payload>
+    <remote_update_set display_value="Demo AI Conflict Manager Violations">90823485761234958102347581923482</remote_update_set>
+  </sys_update_xml>
+</unload>

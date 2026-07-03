@@ -1,0 +1,9 @@
+{
+  "ignore": [
+    "src/*",
+    "public/*",
+    "app.js",
+    "style.css",
+    "*.log"
+  ]
+}

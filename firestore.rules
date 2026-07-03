@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidInstance(data) {
+      return data.keys().hasAll(['url', 'username', 'userId', 'createdAt']) &&
+             data.keys().size() == 4 &&
+             data.url is string && data.url.size() <= 2000 &&
+             data.username is string && data.username.size() <= 200 &&
+             data.userId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    match /instances/{instanceId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(instanceId) && isValidInstance(incoming());
+      allow update: if isSignedIn() && isValidId(instanceId) && isValidInstance(incoming()) && 
+                    incoming().userId == existing().userId && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['url', 'username']);
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    function isValidScan(data) {
+      return data.keys().hasAll(['instanceId', 'instanceUrl', 'userId', 'stats', 'conflictsCount', 'createdAt']) &&
+             data.keys().size() == 6 &&
+             data.instanceId is string && data.instanceId.size() <= 128 &&
+             data.instanceUrl is string && data.instanceUrl.size() <= 2000 &&
+             data.userId == request.auth.uid &&
+             data.stats is map &&
+             data.conflictsCount is number;
+    }
+
+    match /scans/{scanId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(scanId) && isValidScan(incoming()) &&
+                    incoming().userId == request.auth.uid;
+      allow update: if false; // Scans are immutable
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    function isValidAiChange(data) {
+      return data.keys().hasAll(['userId', 'instanceUrl', 'tableName', 'recordSysId', 'recordName', 'originalScript', 'newScript', 'deployedAt', 'status']) &&
+             data.keys().size() == 9 &&
+             data.userId == request.auth.uid &&
+             data.instanceUrl is string && data.instanceUrl.size() <= 2000 &&
+             data.tableName is string &&
+             data.recordSysId is string &&
+             data.recordName is string &&
+             data.originalScript is string &&
+             data.newScript is string &&
+             data.deployedAt is string &&
+             data.status is string;
+    }
+
+    match /ai_changes/{changeId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(changeId) && isValidAiChange(incoming()) &&
+                    incoming().userId == request.auth.uid;
+      allow update: if false; // Code changes are immutable
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['displayName', 'email', 'tier', 'createdAt']) &&
+             data.keys().size() == 4 &&
+             data.displayName is string &&
+             data.email is string &&
+             data.tier in ['free', 'pro', 'enterprise'] &&
+             data.createdAt is string;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create, update: if isSignedIn() && userId == request.auth.uid && isValidUser(incoming());
+      allow delete: if false;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['invoiceId', 'userId', 'amount', 'tier', 'createdAt']) &&
+             data.keys().size() == 5 &&
+             data.invoiceId is string &&
+             data.userId == request.auth.uid &&
+             data.amount is string &&
+             data.tier in ['free', 'pro', 'enterprise'] &&
+             data.createdAt is string;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(invoiceId) && isValidInvoice(incoming()) &&
+                    incoming().userId == request.auth.uid;
+      allow update, delete: if false; // Invoices are immutable
+    }
+
+    // ── Teams: owner manages their team members ─────────────────────────────
+    match /teams/{ownerUid}/members/{memberId} {
+      // Owner can do everything with their team
+      allow read, write, delete: if isSignedIn() && request.auth.uid == ownerUid;
+      // Members can read their own record (to check status after accepting)
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ── Invites: token-based invite records ─────────────────────────────────
+    match /invites/{token} {
+      // Anyone authenticated can read an invite (needed for accept flow)
+      allow read: if isSignedIn();
+      // Only backend (via Admin SDK) writes invites — no client writes allowed
+      allow write: if false;
+    }
+  }
+}
